@@ -367,7 +367,7 @@
                                                     <TextBlock Text="CPU Usage" VerticalAlignment="Center" Opacity="0.8"/>
                                                     <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowCpu, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
                                                 </Grid>
-                                                <Grid>
+                                                <Grid Margin="0,0,0,12">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="130" />
                                                         <ColumnDefinition Width="Auto" />
@@ -375,10 +375,34 @@
                                                     <TextBlock Text="RAM Usage" VerticalAlignment="Center" Opacity="0.8"/>
                                                     <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowRam, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
                                                 </Grid>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="CPU Temperature" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowCpuTemp, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="CPU Power (W)" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowCpuPower, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="CPU Clock (GHz)" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowCpuClock, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
                                             </StackPanel>
 
                                             <StackPanel Grid.Column="2">
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                                     <ui:FontIcon Glyph="&#xE7AD;" FontSize="16" Foreground="{DynamicResource SystemAccentColorBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                     <TextBlock Text="Graphics &amp; Thermals" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                                 </StackPanel>
@@ -390,13 +414,37 @@
                                                     <TextBlock Text="GPU Usage" VerticalAlignment="Center" Opacity="0.8"/>
                                                     <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowGpu, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
                                                 </Grid>
-                                                <Grid>
+                                                <Grid Margin="0,0,0,12">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="130" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="GPU Temperature" VerticalAlignment="Center" Opacity="0.8"/>
                                                     <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowTemp, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="GPU Power (W)" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowGpuPower, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="GPU VRAM (GB)" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowGpuVram, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="GPU Hot Spot" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowGpuHotSpot, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
                                                 </Grid>
                                             </StackPanel>
                                         </Grid>
@@ -458,6 +506,71 @@
                                                 </Grid>
                                             </StackPanel>
                                         </Grid>
+
+                                        <Separator Background="{DynamicResource SystemControlElevationBorderBrush}" Margin="0,8,0,16" />
+
+                                        <!-- PSU Voltages & Cooling Group -->
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="20" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                    <ui:FontIcon Glyph="&#xE945;" FontSize="16" Foreground="{DynamicResource SystemAccentColorBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="PSU Voltages" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="PSU +12V Rail" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowPsu12V, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="PSU +5V Rail" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowPsu5V, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="PSU +3.3V Rail" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowPsu33V, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="2">
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                                    <ui:FontIcon Glyph="&#xE9D9;" FontSize="16" Foreground="{DynamicResource SystemAccentColorBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Board &amp; Cooling" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <Grid Margin="0,0,0,12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="CPU Vcore" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowCpuVcore, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="130" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Board Fans (RPM)" VerticalAlignment="Center" Opacity="0.8"/>
+                                                    <ui:ToggleSwitch Grid.Column="1" IsOn="{Binding Config.ShowFans, Mode=TwoWay}" OnContent="" OffContent="" Margin="10,0,0,0" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Grid>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -493,6 +606,30 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                         </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Live PSU & Hardware Sensors Readout -->
+                                <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlElevationBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                    <StackPanel>
+                                        <TextBlock Text="Live PSU &amp; Sensors" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,4"/>
+                                        <TextBlock Text="{Binding Metrics.MotherboardName}" Opacity="0.6" FontSize="11" Margin="0,0,0,12" TextTrimming="CharacterEllipsis"/>
+
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="PSU +12V" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.Voltage12VDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" Foreground="#00E5FF"/></Grid>
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="PSU +5V" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.Voltage5VDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" Foreground="#00E5FF"/></Grid>
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="PSU +3.3V" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.Voltage33VDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12" Foreground="#00E5FF"/></Grid>
+                                        <Grid Margin="0,0,0,10"><TextBlock Text="CPU Vcore" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.CpuVcoreDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"/></Grid>
+
+                                        <Separator Background="{DynamicResource SystemControlElevationBorderBrush}" Margin="0,0,0,10" />
+
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="CPU Temp / Pwr" Opacity="0.7" FontSize="12"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><TextBlock Text="{Binding Metrics.CpuTempDisplay}" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,0"/><TextBlock Text="{Binding Metrics.CpuPowerDisplay}" Opacity="0.85" FontSize="12"/></StackPanel></Grid>
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="CPU Clock" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.CpuClockDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"/></Grid>
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="GPU Core / Hot" Opacity="0.7" FontSize="12"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><TextBlock Text="{Binding Metrics.GpuTempDisplay}" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,0"/><TextBlock Text="{Binding Metrics.GpuHotSpotDisplay}" Opacity="0.85" FontSize="12"/></StackPanel></Grid>
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="GPU Power" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.GpuPowerDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"/></Grid>
+                                        <Grid Margin="0,0,0,6"><TextBlock Text="GPU VRAM" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.GpuVramDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"/></Grid>
+                                        <Grid Margin="0,0,0,8"><TextBlock Text="Fans (1 / 2)" Opacity="0.7" FontSize="12"/><TextBlock Text="{Binding Metrics.FansDisplay}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"/></Grid>
+
+                                        <TextBlock Text="{Binding Metrics.HardwareSensorsStatus}" Opacity="0.5" FontSize="10.5" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -568,7 +705,7 @@
                                         </Button>
 
                                         <TextBlock Text="Capsule Color" FontWeight="SemiBold" FontSize="12" Opacity="0.7" Margin="0,0,0,8"/>
-                                        <Button HorizontalAlignment="Stretch" Height="36" Click="ColorButton_Click" Tag="Pod">
+                                        <Button HorizontalAlignment="Stretch" Height="36" Margin="0,0,0,12" Click="ColorButton_Click" Tag="Pod">
                                             <Grid HorizontalAlignment="Stretch">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
@@ -578,6 +715,31 @@
                                                 <TextBlock Grid.Column="1" Text="Select Capsule" Margin="8,0" VerticalAlignment="Center" FontSize="12"/>
                                             </Grid>
                                         </Button>
+
+                                        <ui:ToggleSwitch Header="Load Color Alerts" IsOn="{Binding Config.EnableThresholdColors, Mode=TwoWay}" Margin="0,4,0,8" />
+
+                                        <StackPanel Visibility="{Binding Config.EnableThresholdColors, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <Button HorizontalAlignment="Stretch" Height="32" Margin="0,0,0,8" Click="ColorButton_Click" Tag="Warning">
+                                                <Grid HorizontalAlignment="Stretch">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="3" Background="{Binding Config.WarningColorHex}" BorderBrush="White" BorderThickness="1"/>
+                                                    <TextBlock Grid.Column="1" Text="High Load (Warning)" Margin="8,0" VerticalAlignment="Center" FontSize="11"/>
+                                                </Grid>
+                                            </Button>
+                                            <Button HorizontalAlignment="Stretch" Height="32" Click="ColorButton_Click" Tag="Critical">
+                                                <Grid HorizontalAlignment="Stretch">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="16" Height="16" CornerRadius="3" Background="{Binding Config.CriticalColorHex}" BorderBrush="White" BorderThickness="1"/>
+                                                    <TextBlock Grid.Column="1" Text="Max Load (Critical)" Margin="8,0" VerticalAlignment="Center" FontSize="11"/>
+                                                </Grid>
+                                            </Button>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -619,7 +781,7 @@
                             <StackPanel>
                                 <TextBlock Text="Section Colors" FontWeight="SemiBold" FontSize="14" Margin="0,0,0,4"/>
                                 <TextBlock Text="Override label and metric colors per section. Leave unset to inherit global colors." Opacity="0.6" FontSize="12" Margin="0,0,0,16" TextWrapping="Wrap"/>
-                                <UniformGrid Columns="4">
+                                <UniformGrid Columns="5">
 
                                     <!-- Network -->
                                     <StackPanel Margin="0,0,12,0">
@@ -712,6 +874,37 @@
                                             </Grid>
                                         </Button>
                                         <Button HorizontalAlignment="Stretch" Height="24" FontSize="10" Click="ClearSectionColor_Click" Tag="GpuAccent" Opacity="0.6">Clear</Button>
+                                    </StackPanel>
+
+                                    <!-- PSU / Fans -->
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="PSU / Fans" FontWeight="SemiBold" FontSize="12" Opacity="0.7" Margin="0,0,0,6"/>
+                                        <TextBlock Text="Label" FontSize="11" Opacity="0.5" Margin="0,0,0,4"/>
+                                        <Button HorizontalAlignment="Stretch" Height="32" Margin="0,0,0,4" Click="ColorButton_Click" Tag="PsuLabel">
+                                            <Grid HorizontalAlignment="Stretch"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <Border Width="16" Height="16" CornerRadius="3" BorderBrush="White" BorderThickness="1">
+                                                    <Border.Style><Style TargetType="Border"><Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Config.PsuLabelColorHex}" Value=""><Setter Property="Background" Value="#333333"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Config.PsuLabelColorHex}" Value="{x:Null}"><Setter Property="Background" Value="#333333"/></DataTrigger>
+                                                    </Style.Triggers><Setter Property="Background" Value="{Binding Config.PsuLabelColorHex}"/></Style></Border.Style>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="PSU" Margin="6,0" VerticalAlignment="Center" FontSize="11"/>
+                                            </Grid>
+                                        </Button>
+                                        <Button HorizontalAlignment="Stretch" Height="24" FontSize="10" Click="ClearSectionColor_Click" Tag="PsuLabel" Opacity="0.6" Margin="0,0,0,8">Clear</Button>
+                                        <TextBlock Text="Metric" FontSize="11" Opacity="0.5" Margin="0,0,0,4"/>
+                                        <Button HorizontalAlignment="Stretch" Height="32" Margin="0,0,0,4" Click="ColorButton_Click" Tag="PsuAccent">
+                                            <Grid HorizontalAlignment="Stretch"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <Border Width="16" Height="16" CornerRadius="3" BorderBrush="White" BorderThickness="1">
+                                                    <Border.Style><Style TargetType="Border"><Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Config.PsuAccentColorHex}" Value=""><Setter Property="Background" Value="#333333"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Config.PsuAccentColorHex}" Value="{x:Null}"><Setter Property="Background" Value="#333333"/></DataTrigger>
+                                                    </Style.Triggers><Setter Property="Background" Value="{Binding Config.PsuAccentColorHex}"/></Style></Border.Style>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="PSU" Margin="6,0" VerticalAlignment="Center" FontSize="11"/>
+                                            </Grid>
+                                        </Button>
+                                        <Button HorizontalAlignment="Stretch" Height="24" FontSize="10" Click="ClearSectionColor_Click" Tag="PsuAccent" Opacity="0.6">Clear</Button>
                                     </StackPanel>
 
                                     <!-- Disk -->

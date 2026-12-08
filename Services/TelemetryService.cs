@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Net.NetworkInformation;
@@ -27,7 +28,11 @@ namespace Kil0bitSystemMonitor.Services
         private System.Timers.Timer? _timer;
         private float _nvidiaUsageValue = 0;
         private float _nvidiaTempValue = 0;
+        private float? _nvidiaPowerValue;
+        private float? _nvidiaVramUsedValue;
+        private float? _nvidiaVramTotalValue;
         private AmdAdlService? _adlService;
+        private readonly IHardwareSensorProvider? _hardwareSensors;
         
         private long _lastNetUp;
         private long _lastNetDown;
@@ -144,9 +149,10 @@ namespace Kil0bitSystemMonitor.Services
 
         private readonly ConfigService _config;
 
-        public TelemetryService(ConfigService config)
+        public TelemetryService(ConfigService config, IHardwareSensorProvider? hardwareSensors = null)
         {
             _config = config;
+            _hardwareSensors = hardwareSensors;
             _cpuCounter = new PerformanceCounter("Processor", "% Processor Time", "_Total");
             
             _config.Config.PropertyChanged += Config_PropertyChanged;
@@ -521,8 +527,51 @@ namespace Kil0bitSystemMonitor.Services
             metrics.DiskPercent = totalSpaceSize > 0 ? (1.0f - (float)totalFreeSpace / totalSpaceSize) * 100f : 0;
             metrics.DiskUsage = Math.Min(100f, maxActivity);
 
-            // Temperature
-            metrics.GpuTemperature = GetGpuTemperature();
+            // Низкоуровневые аппаратные датчики (БП, CPU, GPU, вентиляторы)
+            HardwareSensorSnapshot? hwSnapshot = _hardwareSensors?.ReadSnapshot();
+            if (hwSnapshot != null)
+            {
+                metrics.HardwareSensorsAvailable = hwSnapshot.IsAvailable;
+                metrics.HardwareSensorsStatus = hwSnapshot.StatusMessage;
+                metrics.MotherboardName = hwSnapshot.MotherboardName;
+                metrics.Voltage12V = hwSnapshot.Voltage12V;
+                metrics.Voltage5V = hwSnapshot.Voltage5V;
+                metrics.Voltage33V = hwSnapshot.Voltage33V;
+                metrics.CpuVcore = hwSnapshot.CpuVcore;
+                metrics.CpuTemperature = hwSnapshot.CpuTemperature;
+                metrics.CpuPowerWatts = hwSnapshot.CpuPowerWatts;
+                metrics.CpuClockMhz = hwSnapshot.CpuClockMhz;
+                metrics.GpuHotSpotTemperature = hwSnapshot.GpuHotSpotTemperature;
+                metrics.GpuPowerWatts = hwSnapshot.GpuPowerWatts ?? _nvidiaPowerValue;
+                metrics.GpuVramUsedMb = hwSnapshot.GpuVramUsedMb ?? _nvidiaVramUsedValue;
+                metrics.GpuVramTotalMb = hwSnapshot.GpuVramTotalMb ?? _nvidiaVramTotalValue;
+                metrics.GpuCoreVoltage = hwSnapshot.GpuCoreVoltage;
+                metrics.GpuCoreClockMhz = hwSnapshot.GpuCoreClockMhz;
+                metrics.GpuFanPercent = hwSnapshot.GpuFanPercent;
+                metrics.Fan1Rpm = hwSnapshot.Fan1Rpm;
+                metrics.Fan2Rpm = hwSnapshot.Fan2Rpm;
+            }
+            else
+            {
+                metrics.GpuPowerWatts = _nvidiaPowerValue;
+                metrics.GpuVramUsedMb = _nvidiaVramUsedValue;
+                metrics.GpuVramTotalMb = _nvidiaVramTotalValue;
+            }
+
+            // Temperature (приоритет: LibreHardwareMonitor -> nvidia-smi с InvariantCulture -> D3DKMT -> fallback)
+            if (hwSnapshot?.GpuTemperature is float lhmGpuTemp && lhmGpuTemp > 0)
+            {
+                metrics.GpuTemperature = lhmGpuTemp;
+            }
+            else
+            {
+                metrics.GpuTemperature = GetGpuTemperature();
+            }
+
+            if (metrics.GpuUsage == 0 && hwSnapshot?.GpuUsagePercent is float lhmGpuUsage && lhmGpuUsage > 0)
+            {
+                metrics.GpuUsage = Math.Min(lhmGpuUsage, 100f);
+            }
 
             _lastNetUp = netStats.up;
             _lastNetDown = netStats.down;
@@ -576,7 +625,7 @@ namespace Kil0bitSystemMonitor.Services
                 string idArg = $" --id={index}";
                 
                 // Use -l 1 to loop every second and keep the process alive
-                _smiProcess.StartInfo.Arguments = $"--query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits{idArg} -l 1";
+                _smiProcess.StartInfo.Arguments = $"--query-gpu=utilization.gpu,temperature.gpu,power.draw,memory.used,memory.total --format=csv,noheader,nounits{idArg} -l 1";
                 _smiProcess.StartInfo.UseShellExecute = false;
                 _smiProcess.StartInfo.RedirectStandardOutput = true;
                 _smiProcess.StartInfo.CreateNoWindow = true;
@@ -586,8 +635,11 @@ namespace Kil0bitSystemMonitor.Services
                     if (!string.IsNullOrWhiteSpace(args.Data))
                     {
                         var parts = args.Data.Split(',');
-                        if (parts.Length >= 1 && float.TryParse(parts[0].Trim(), out float u)) _nvidiaUsageValue = u;
-                        if (parts.Length >= 2 && float.TryParse(parts[1].Trim(), out float t)) _nvidiaTempValue = t;
+                        if (parts.Length >= 1 && float.TryParse(parts[0].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float u)) _nvidiaUsageValue = u;
+                        if (parts.Length >= 2 && float.TryParse(parts[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float t)) _nvidiaTempValue = t;
+                        if (parts.Length >= 3 && float.TryParse(parts[2].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float p)) _nvidiaPowerValue = p;
+                        if (parts.Length >= 4 && float.TryParse(parts[3].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float vu)) _nvidiaVramUsedValue = vu;
+                        if (parts.Length >= 5 && float.TryParse(parts[4].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float vt)) _nvidiaVramTotalValue = vt;
                     }
                 };
 
@@ -732,7 +784,7 @@ namespace Kil0bitSystemMonitor.Services
                             process.Start();
                             string output = process.StandardOutput.ReadToEnd();
                             process.WaitForExit(1000);
-                            if (float.TryParse(output.Trim(), out float val))
+                            if (float.TryParse(output.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float val))
                             {
                                 temp = val;
                             }
@@ -958,6 +1010,7 @@ namespace Kil0bitSystemMonitor.Services
                 foreach (var set in _diskCounters.Values) set.Dispose();
                 foreach (var c in _gpuCounters.Values) c.Dispose();
                 _adlService?.Dispose();
+                _hardwareSensors?.Dispose();
             }
             catch { }
         }

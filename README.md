@@ -1,15 +1,12 @@
-# kil0bit System Monitor v3
+# Kil0bit System Monitor — Extended Edition (v3.4.0)
 
 <div align="center">
 
-<img src="icon.png" width="100" height="100" alt="kil0bit System Monitor" />
+<img src="icon.png" width="100" height="100" alt="Kil0bit System Monitor" />
 
-**The high-precision, low-latency system monitor for Windows 11.**  
-Built with C#, WPF, and raw Win32 power  
+**Расширенная модификация легковесного системного оверлея для Windows 10/11.**  
+Построена на C# (.NET 8), WPF, Win32 GDI+ и `LibreHardwareMonitorLib` (`PawnIO`).
 
-[Download v3.0.0](https://github.com/kil0bit-kb/kil0bit-system-monitor/releases/latest) | [User Guide](GUIDE.md) | [Report Bug](https://github.com/kil0bit-kb/kil0bit-system-monitor/issues)
-
-[![GitHub release](https://img.shields.io/github/v/release/kil0bit-kb/kil0bit-system-monitor?style=flat-square)](https://github.com/kil0bit-kb/kil0bit-system-monitor/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-blueviolet?style=flat-square)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)
 
@@ -17,100 +14,92 @@ Built with C#, WPF, and raw Win32 power
 
 ---
 
-## ✨ Why kil0bit System Monitor?
+## О проекте (Русский)
 
-Kil0bit System Monitor is a modern successor to legacy taskbar monitors. It’s designed specifically for **Windows 11 power users** who need accurate, real-time metrics without the bloat of Electron or the overhead of high-level monitoring tools.
+Это расширенная версия [kil0bit-kb/kil0bit-system-monitor](https://github.com/kil0bit-kb/kil0bit-system-monitor) — ультралёгкого монитора ресурсов, который встраивается прямо в панель задач Windows (или работает в виде плавающего оверлея) с минимальной нагрузкой на систему.
 
-### 📊 Core Features
-- **🚀 Ultra-Lightweight** — Dropped WinUI 3 for a lean WPF + Win32 engine. Tiny binary, zero bloat.
-- **⚡ Ultra-Low Overhead** — Uses low-level Win32 APIs and GDI+ for near-zero CPU usage.
-- **🖥️ Taskbar Integration** — Sits directly inside your taskbar. Always visible, never in your way.
-- **📐 Flexible Layout** — Enable "Snap to Taskbar" for a native look, or disable it to **free-float** the overlay anywhere on your desktop.
-- **🏠 High-Performance Dashboard** — A modern, snappy control center built for speed.
-- **🎨 Pixel-Perfect Design** — Glassmorphism, Mica effects, and fully customizable themes.
-- **🛡️ High-DPI Ready** — Precision rendering that looks sharp on 4K, Ultrawides, and multi-monitor setups.
-- **⚙️ Power-User Settings** — Customize sensors (CPU, GPU, Network, Disk), colors, and smart startup behavior.
+### Что нового в Extended Edition (v3.4.0)
 
----
-
-## ✨ v3
-- **🪶 Ultra-Lightweight**: Re-engineered for a tiny **~2.71 MB footprint** by optimizing for the native .NET 8 runtime.
-- **🚀 Multi-Disk Monitoring**: Track activity across all your drives simultaneously with a dynamic 3x3 layout.
-- **📐 Smart Alignment**: Pixel-perfect layout stability across Icon, Text, and Compact modes.
-- **🛡️ Admin-Less Telemetry**: Access hardware telemetry without UAC elevation or system crashes.
-- **🖥️ Taskbar Stability**: Hybrid Owned-Appbar integration for rock-solid visibility during system interactions.
-- **🏠 Refined Dashboard**: Modern, high-contrast Welcome screen with glassmorphism effects.
-
-## 📸 Screenshots
-
-### 🛠️ Professional Dashboard
-![Settings Dashboard](Assets/preview/dashboard.png)
-
-### 📊 Multi-Disk Monitoring & Settings
-![Monitoring Config](Assets/preview/monitoring.png)
-
-### 📈 Refined Overlay Modes
-
-<div align="center">
-  <p><b>Detailed Mode (Maximum Telemetry)</b></p>
-  <img src="Assets/preview/detailed.png" width="500" alt="Detailed Style" />
-  <p><b>Compact Mode (Clean & Minimal)</b></p>
-  <img src="Assets/preview/compact.png" width="500" alt="Compact Style" />
-</div>
+- **Мониторинг напряжений БП в реальном времени:**
+  - Линии **`+12V`**, **`+5V`**, **`+3.3V`** и напряжение ядра процессора **`Vcore`** (`VCR`).
+  - Встроенная интеграция с `LibreHardwareMonitorLib 0.9.6` через подписанный драйвер **PawnIO** (не вызывает ложных срабатываний Защитника Windows в отличие от устаревшего `WinRing0`).
+  - Поддержка стандартных именованных датчиков материнских плат + калиброванный профиль делителей для плат **ASRock на чипе Nuvoton NCT6796D-R** (проверено на `ASRock H510M-HVS R2.0`).
+- **Расширенная телеметрия CPU, GPU и охлаждения:**
+  - **CPU:** температура (`CTM`), энергопотребление пакета в ваттах (`CPW`), частота в ГГц (`CLK`).
+  - **GPU:** энергопотребление в ваттах (`GPW`), занятая видеопамять VRAM в ГБ (`VRM`), температура Hot Spot (`HOT`).
+  - **Вентиляторы материнской платы:** обороты `FN1` / `FN2` (RPM).
+- **Динамическая цветовая подсветка нагрузки (Warning / Critical):**
+  - Автоматическая подсветка текста значения и тонкой рамки капсулы при повышенной нагрузке (**Warning**, по умолчанию `#FFB300`) и при упоре в максимум / перегреве / выходе БП за допуск ATX (**Critical**, по умолчанию `#FF5252`).
+  - Полностью настраивается в **Settings → Appearance → Load Color Alerts** (можно отключить или выбрать свои цвета).
+- **Живая панель датчиков в настройках:**
+  - В разделе **Settings → Monitoring → Live PSU & Sensors** отображаются текущие показания БП, CPU, GPU, вентиляторов, модель материнской платы и статус драйвера.
+- **Исправления и улучшения стабильности:**
+  - **Фикс температуры NVIDIA GPU на русской и других неанглийских локалях Windows:** парсинг дробного вывода `nvidia-smi` переведён на `CultureInfo.InvariantCulture`.
+  - **Исправлена привязка цветов секций:** цвета теперь привязаны к типу секции (`Net`, `CPU/RAM`, `GPU`, `PSU/Fans`, `Disk`), а не к порядковому номеру колонки.
+  - **Автозапуск без окна UAC:** при включении *Run at Startup* создаётся задача в Планировщике задач Windows (`\Kil0bitSystemMonitor`, `RunLevel: Highest`), чтобы после перезагрузки оверлей сразу имел доступ к датчикам БП.
 
 ---
 
-### 1. Uninstall Previous Versions
-> [!IMPORTANT]
-> Please **uninstall all previous versions** of Kil0bit System Monitor before installing v3.0 to ensure a smooth transition to the new engine.
+### Пороги цветовой индикации
 
-### 2. Download the Installer
-Head over to the [**Releases**](https://github.com/kil0bit-kb/kil0bit-system-monitor/releases) page and download:
-- **`Kil0bitSystemMonitor-Setup.exe`**: The official high-performance installer.
-
-### 3. Run & Enjoy
-Launch the setup and follow the prompts. The app will automatically initialize the v3.0 overlay and open the high-contrast Welcome dashboard for your first configuration.
+| Параметр | Warning (жёлто-оранжевый) | Critical (красный) |
+|---|---|---|
+| **Диск `SPD` (активность)** | ≥ 80% | ≥ 95% |
+| **Диск `CDK / DDK / EDK` (занятость)** | ≥ 85% | ≥ 95% |
+| **CPU нагрузка (`CPU`)** | ≥ 80% | ≥ 95% |
+| **RAM нагрузка (`RAM`)** | ≥ 80% | ≥ 92% |
+| **CPU температура (`CTM`)** | ≥ 75 °C | ≥ 88 °C |
+| **CPU мощность (`CPW`)** | ≥ 60 Вт | ≥ 85 Вт |
+| **GPU нагрузка (`GPU`)** | ≥ 85% | ≥ 97% |
+| **GPU температура (`TMP`)** | ≥ 75 °C | ≥ 85 °C |
+| **GPU Hot Spot (`HOT`)** | ≥ 90 °C | ≥ 100 °C |
+| **GPU мощность (`GPW`)** | ≥ 140 Вт | ≥ 162 Вт |
+| **GPU VRAM (`VRM`)** | ≥ 80% объёма | ≥ 92% объёма |
+| **БП `+12V` / `+5V` / `+3.3V`** | отклонение > ±3.5% | выход за допуск ATX (±5%) |
+| **Сеть (`UP` / `DN`)** | ≥ 25 MB/s | ≥ 80 MB/s |
+| **Вентиляторы (`FN1` / `FN2`)** | ≥ 2000 RPM | ≥ 2800 RPM |
 
 ---
 
-## 🔨 Build from Source
+### Требования
 
-### Prerequisites
-- **Visual Studio 2022** (17.10+) with the "Windows App Development" workload.
-- **.NET 8.0 SDK**.
-- **Windows 11** (recommended) or Windows 10 (Build 19041+).
+- **Windows 10 / 11 (x64)**
+- **[.NET 8.0 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)** (или .NET 8.0 SDK для сборки из исходников)
+- **[PawnIO](https://github.com/namazso/PawnIO.Setup/releases)** — драйвер для чтения датчиков материнской платы (напряжения БП, температура/мощность CPU, вентиляторы). Без него оверлей продолжит работать через стандартные счётчики Windows и `nvidia-smi`.
+- **Права администратора** (запрашиваются через `app.manifest` для доступа к `PawnIO`).
 
-### Steps
+---
+
+### Сборка из исходников
+
 ```powershell
-# Clone the repository
-git clone https://github.com/kil0bit-kb/kil0bit-system-monitor.git
-cd kil0bit-system-monitor
+# Клонирование репозитория
+git clone https://github.com/DoomHopes/kil0bit-system-monitor-extended.git
+cd kil0bit-system-monitor-extended
 
-# Build the project
-dotnet build -c Release
+# Публикация Release-сборки (использует установленный .NET 8 Desktop Runtime)
+dotnet publish Kil0bitSystemMonitor.csproj -c Release -r win-x64 --no-self-contained -o publish_custom
 ```
-The resulting executable will be in `kil0bit-system-monitor/bin/Release/net8.0-windows/win-x64/`.
+
+Готовые файлы появятся в папке `publish_custom/`. Для запуска выполните `Kil0bitSystemMonitor.exe` (или `Kil0bitSystemMonitor.exe --startup` для старта без открытия окна настроек).
 
 ---
 
-## 🧰 The Tech Stack
+### Архитектура расширений
 
-| Layer | Technology |
-|---|---|
-| **Language** | C# 12 |
-| **Framework** | WPF + ModernWPF |
-| **Runtime** | .NET 8.0 |
-| **Graphics** | Win32 GDI+ (BitBlt, AlphaBlend) |
-| **Persistence** | JSON (`ConfigService`) |
+- `Models/HardwareSensorSnapshot.cs` — неизменяемый снимок датчиков (`HardwareSensorSnapshot`), проверка допусков БП (`PsuVoltageGuard`) и оценщик порогов (`MetricThresholdEvaluator`).
+- `Services/IHardwareSensorProvider.cs` — абстракция источника низкоуровневых датчиков.
+- `Services/LibreHardwareSensorProvider.cs` — реализация на базе `LibreHardwareMonitorLib` + `PawnIO`.
+- `Services/TelemetryService.cs` — объединение аппаратных датчиков, системных счётчиков Windows и `nvidia-smi` (с `InvariantCulture`).
+- `Services/StartupService.cs` — регистрация автозапуска через Планировщик задач Windows с повышенными правами.
+- `OverlayWindow.cs` — рендеринг Win32 GDI+ оверлея с капсулами и динамической подсветкой порогов.
+- `SettingsWindow.xaml` / `SettingsWindow.xaml.cs` — окно настроек, тумблеры телеметрии, живая карточка датчиков и выбор цветов.
 
 ---
 
-## ❤️ Credits & Support
+## Original Project & Credits
 
-| Platform | Link |
-|---|---|
-| 📺 YouTube | [@kilObit](https://www.youtube.com/@kilObit) |
-| ✍️ Blog | [kil0bit.blogspot.com](https://kil0bit.blogspot.com/) |
-| ❤️ Support the Dev | [Patreon](https://www.patreon.com/cw/KB_kilObit) |
+Based on **[kil0bit System Monitor](https://github.com/kil0bit-kb/kil0bit-system-monitor)** by **KB - kil0bit**, licensed under the [MIT License](LICENSE).
 
-Built with ❤️ by **KB - kil0bit**.
+- Original Repository: [github.com/kil0bit-kb/kil0bit-system-monitor](https://github.com/kil0bit-kb/kil0bit-system-monitor)
+- Hardware Sensors Library: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) & [PawnIO](https://github.com/namazso/PawnIO)

@@ -23,6 +23,49 @@ namespace Kil0bitSystemMonitor.Models
         public float DiskUsage { get; set; }
         public float DiskPercent { get; set; }
         public System.Collections.Generic.List<DiskMetric> Disks { get; set; } = new();
+
+        // Расширенная телеметрия БП, CPU, GPU и вентиляторов
+        public bool HardwareSensorsAvailable { get; set; }
+        public string HardwareSensorsStatus { get; set; } = "Unavailable";
+        public string MotherboardName { get; set; } = "";
+
+        public float? Voltage12V { get; set; }
+        public float? Voltage5V { get; set; }
+        public float? Voltage33V { get; set; }
+        public float? CpuVcore { get; set; }
+
+        public float? CpuTemperature { get; set; }
+        public float? CpuPowerWatts { get; set; }
+        public float? CpuClockMhz { get; set; }
+
+        public float? GpuHotSpotTemperature { get; set; }
+        public float? GpuPowerWatts { get; set; }
+        public float? GpuVramUsedMb { get; set; }
+        public float? GpuVramTotalMb { get; set; }
+        public float? GpuCoreVoltage { get; set; }
+        public float? GpuCoreClockMhz { get; set; }
+        public float? GpuFanPercent { get; set; }
+
+        public float? Fan1Rpm { get; set; }
+        public float? Fan2Rpm { get; set; }
+
+        // Удобные форматированные свойства для живой панели в SettingsWindow
+        public string Voltage12VDisplay => Voltage12V.HasValue ? $"{Voltage12V.Value:F2} V" : "N/A";
+        public string Voltage5VDisplay => Voltage5V.HasValue ? $"{Voltage5V.Value:F2} V" : "N/A";
+        public string Voltage33VDisplay => Voltage33V.HasValue ? $"{Voltage33V.Value:F2} V" : "N/A";
+        public string CpuVcoreDisplay => CpuVcore.HasValue ? $"{CpuVcore.Value:F2} V" : "N/A";
+        public string CpuTempDisplay => CpuTemperature.HasValue ? $"{CpuTemperature.Value:F0}°C" : "N/A";
+        public string CpuPowerDisplay => CpuPowerWatts.HasValue ? $"{CpuPowerWatts.Value:F1} W" : "N/A";
+        public string CpuClockDisplay => CpuClockMhz.HasValue ? $"{(CpuClockMhz.Value / 1000f):F2} GHz" : "N/A";
+        public string GpuTempDisplay => GpuTemperature > 0 ? $"{GpuTemperature:F0}°C" : "N/A";
+        public string GpuHotSpotDisplay => GpuHotSpotTemperature.HasValue ? $"{GpuHotSpotTemperature.Value:F0}°C" : "N/A";
+        public string GpuPowerDisplay => GpuPowerWatts.HasValue ? $"{GpuPowerWatts.Value:F1} W" : "N/A";
+        public string GpuVramDisplay => (GpuVramUsedMb.HasValue && GpuVramTotalMb.HasValue)
+            ? $"{(GpuVramUsedMb.Value / 1024f):F1} / {(GpuVramTotalMb.Value / 1024f):F0} GB"
+            : "N/A";
+        public string FansDisplay => (Fan1Rpm.HasValue || Fan2Rpm.HasValue)
+            ? $"{(Fan1Rpm.HasValue ? $"{Fan1Rpm.Value:F0}" : "-")} / {(Fan2Rpm.HasValue ? $"{Fan2Rpm.Value:F0}" : "-")} RPM"
+            : "N/A";
     }
 
     public class AppConfig : System.ComponentModel.INotifyPropertyChanged
@@ -38,6 +81,19 @@ namespace Kil0bitSystemMonitor.Models
         private bool _showDiskSpeed = true;
         private bool _showNetUp = true;
         private bool _showNetDown = true;
+
+        // Новые тумблеры расширенной телеметрии
+        private bool _showPsu12V = true;
+        private bool _showPsu5V = true;
+        private bool _showPsu33V = true;
+        private bool _showCpuVcore = false;
+        private bool _showCpuTemp = true;
+        private bool _showCpuPower = true;
+        private bool _showCpuClock = false;
+        private bool _showGpuPower = true;
+        private bool _showGpuVram = true;
+        private bool _showGpuHotSpot = false;
+        private bool _showFans = false;
         private string _networkAdapter = "Default";
         private string _gpuAdapter = "Default";
         private string _selectedDisks = "All";
@@ -61,18 +117,23 @@ namespace Kil0bitSystemMonitor.Models
         private bool _showPods = true;
         private string _podColorHex = "#0FFFFFFF"; 
         private bool _alwaysOnTop = true;
+        private bool _enableThresholdColors = true;
+        private string _warningColorHex = "#FFFFB300";
+        private string _criticalColorHex = "#FFFF5252";
 
         // Per-section label colors (null = use global LabelColorHex)
         private string? _netLabelColorHex = null;
         private string? _cpuRamLabelColorHex = null;
         private string? _gpuLabelColorHex = null;
         private string? _diskLabelColorHex = null;
+        private string? _psuLabelColorHex = null;
 
         // Per-section metric/accent colors (null = use global AccentColorHex)
         private string? _netAccentColorHex = null;
         private string? _cpuRamAccentColorHex = null;
         private string? _gpuAccentColorHex = null;
         private string? _diskAccentColorHex = null;
+        private string? _psuAccentColorHex = null;
         public bool ShowOverlay { get => _showOverlay; set { _showOverlay = value; OnPropertyChanged(); } }
         public bool LockPosition { get => _lockPosition; set { _lockPosition = value; OnPropertyChanged(); } }
         public bool LaunchOnStartup { get => _launchOnStartup; set { _launchOnStartup = value; OnPropertyChanged(); } }
@@ -85,6 +146,18 @@ namespace Kil0bitSystemMonitor.Models
         public bool ShowDiskSpeed { get => _showDiskSpeed; set { _showDiskSpeed = value; OnPropertyChanged(); } }
         public bool ShowNetUp { get => _showNetUp; set { _showNetUp = value; OnPropertyChanged(); } }
         public bool ShowNetDown { get => _showNetDown; set { _showNetDown = value; OnPropertyChanged(); } }
+
+        public bool ShowPsu12V { get => _showPsu12V; set { _showPsu12V = value; OnPropertyChanged(); } }
+        public bool ShowPsu5V { get => _showPsu5V; set { _showPsu5V = value; OnPropertyChanged(); } }
+        public bool ShowPsu33V { get => _showPsu33V; set { _showPsu33V = value; OnPropertyChanged(); } }
+        public bool ShowCpuVcore { get => _showCpuVcore; set { _showCpuVcore = value; OnPropertyChanged(); } }
+        public bool ShowCpuTemp { get => _showCpuTemp; set { _showCpuTemp = value; OnPropertyChanged(); } }
+        public bool ShowCpuPower { get => _showCpuPower; set { _showCpuPower = value; OnPropertyChanged(); } }
+        public bool ShowCpuClock { get => _showCpuClock; set { _showCpuClock = value; OnPropertyChanged(); } }
+        public bool ShowGpuPower { get => _showGpuPower; set { _showGpuPower = value; OnPropertyChanged(); } }
+        public bool ShowGpuVram { get => _showGpuVram; set { _showGpuVram = value; OnPropertyChanged(); } }
+        public bool ShowGpuHotSpot { get => _showGpuHotSpot; set { _showGpuHotSpot = value; OnPropertyChanged(); } }
+        public bool ShowFans { get => _showFans; set { _showFans = value; OnPropertyChanged(); } }
 
         public string NetworkAdapter { get => _networkAdapter; set { _networkAdapter = value; OnPropertyChanged(); } }
         public string GpuAdapter { get => _gpuAdapter; set { _gpuAdapter = value; OnPropertyChanged(); } }
@@ -106,18 +179,23 @@ namespace Kil0bitSystemMonitor.Models
         public bool ShowPods { get => _showPods; set { _showPods = value; OnPropertyChanged(); } }
         public string PodColorHex { get => _podColorHex; set { _podColorHex = value; OnPropertyChanged(); OnPropertyChanged(nameof(PodColor)); } }
         public bool AlwaysOnTop { get => _alwaysOnTop; set { _alwaysOnTop = value; OnPropertyChanged(); } }
+        public bool EnableThresholdColors { get => _enableThresholdColors; set { _enableThresholdColors = value; OnPropertyChanged(); } }
+        public string WarningColorHex { get => _warningColorHex; set { _warningColorHex = value; OnPropertyChanged(); } }
+        public string CriticalColorHex { get => _criticalColorHex; set { _criticalColorHex = value; OnPropertyChanged(); } }
 
         // Per-section label colors (null/empty = inherit global LabelColorHex)
         public string? NetLabelColorHex { get => _netLabelColorHex; set { _netLabelColorHex = value; OnPropertyChanged(); } }
         public string? CpuRamLabelColorHex { get => _cpuRamLabelColorHex; set { _cpuRamLabelColorHex = value; OnPropertyChanged(); } }
         public string? GpuLabelColorHex { get => _gpuLabelColorHex; set { _gpuLabelColorHex = value; OnPropertyChanged(); } }
         public string? DiskLabelColorHex { get => _diskLabelColorHex; set { _diskLabelColorHex = value; OnPropertyChanged(); } }
+        public string? PsuLabelColorHex { get => _psuLabelColorHex; set { _psuLabelColorHex = value; OnPropertyChanged(); } }
 
         // Per-section metric/accent colors (null/empty = inherit global AccentColorHex)
         public string? NetAccentColorHex { get => _netAccentColorHex; set { _netAccentColorHex = value; OnPropertyChanged(); } }
         public string? CpuRamAccentColorHex { get => _cpuRamAccentColorHex; set { _cpuRamAccentColorHex = value; OnPropertyChanged(); } }
         public string? GpuAccentColorHex { get => _gpuAccentColorHex; set { _gpuAccentColorHex = value; OnPropertyChanged(); } }
         public string? DiskAccentColorHex { get => _diskAccentColorHex; set { _diskAccentColorHex = value; OnPropertyChanged(); } }
+        public string? PsuAccentColorHex { get => _psuAccentColorHex; set { _psuAccentColorHex = value; OnPropertyChanged(); } }
 
         public double X { get => _x; set { _x = value; OnPropertyChanged(); } }
         public double Y { get => _y; set { _y = value; OnPropertyChanged(); } }

@@ -496,3 +496,4 @@ kil0bit-system-monitor/config.json
 .vscode/
 bin/
 obj/
+publish_custom/

@@ -69,7 +69,8 @@ namespace Kil0bitSystemMonitor
 
             IntPtr dummyHWnd = new System.Windows.Interop.WindowInteropHelper(m_dummyWindow).Handle;
 
-            m_telemetry = new Kil0bitSystemMonitor.Services.TelemetryService(config);
+            var hardwareSensors = new Kil0bitSystemMonitor.Services.LibreHardwareSensorProvider();
+            m_telemetry = new Kil0bitSystemMonitor.Services.TelemetryService(config, hardwareSensors);
             var viewModel = new Kil0bitSystemMonitor.ViewModels.MainViewModel();
             viewModel.Config = config.Config;
 

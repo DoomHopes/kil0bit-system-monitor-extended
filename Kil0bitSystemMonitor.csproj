@@ -12,7 +12,7 @@
         <UseWPF>true</UseWPF>
         <UseWindowsForms>true</UseWindowsForms>
         <DefaultLanguage>en-US</DefaultLanguage>
-        <Version>3.0.0</Version>
+        <Version>3.4.0</Version>
 
         <!-- Project Options -->
         <Nullable>enable</Nullable>
@@ -33,10 +33,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
         <PackageReference Include="ModernWpfUI" Version="0.9.6" />
         <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="8.0.0" />
         <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
-        <PackageReference Include="System.Management" Version="8.0.0" />
+        <PackageReference Include="System.Management" Version="10.0.2" />
     </ItemGroup>
 
 </Project>

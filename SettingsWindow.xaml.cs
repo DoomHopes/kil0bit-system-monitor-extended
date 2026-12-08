@@ -275,8 +275,11 @@ namespace Kil0bitSystemMonitor
             c.IsTextBold = true;
             c.ShowPods = true;
             c.ShowBackground = false;
-            c.NetLabelColorHex = null; c.CpuRamLabelColorHex = null; c.GpuLabelColorHex = null; c.DiskLabelColorHex = null;
-            c.NetAccentColorHex = null; c.CpuRamAccentColorHex = null; c.GpuAccentColorHex = null; c.DiskAccentColorHex = null;
+            c.EnableThresholdColors = true;
+            c.WarningColorHex = "#FFFFB300";
+            c.CriticalColorHex = "#FFFF5252";
+            c.NetLabelColorHex = null; c.CpuRamLabelColorHex = null; c.GpuLabelColorHex = null; c.DiskLabelColorHex = null; c.PsuLabelColorHex = null;
+            c.NetAccentColorHex = null; c.CpuRamAccentColorHex = null; c.GpuAccentColorHex = null; c.DiskAccentColorHex = null; c.PsuAccentColorHex = null;
             _config.SaveConfig();
         }
 
@@ -314,6 +317,17 @@ namespace Kil0bitSystemMonitor
             c.ShowDiskSpeed = true;
             c.ShowNetUp = true;
             c.ShowNetDown = true;
+            c.ShowPsu12V = true;
+            c.ShowPsu5V = true;
+            c.ShowPsu33V = true;
+            c.ShowCpuVcore = false;
+            c.ShowCpuTemp = true;
+            c.ShowCpuPower = true;
+            c.ShowCpuClock = false;
+            c.ShowGpuPower = true;
+            c.ShowGpuVram = true;
+            c.ShowGpuHotSpot = false;
+            c.ShowFans = false;
             
             c.NetworkAdapter = "Default";
             c.GpuAdapter = "Default";
@@ -330,8 +344,11 @@ namespace Kil0bitSystemMonitor
             c.IsTextBold = true;
             c.ShowPods = true;
             c.ShowBackground = false;
-            c.NetLabelColorHex = null; c.CpuRamLabelColorHex = null; c.GpuLabelColorHex = null; c.DiskLabelColorHex = null;
-            c.NetAccentColorHex = null; c.CpuRamAccentColorHex = null; c.GpuAccentColorHex = null; c.DiskAccentColorHex = null;
+            c.EnableThresholdColors = true;
+            c.WarningColorHex = "#FFFFB300";
+            c.CriticalColorHex = "#FFFF5252";
+            c.NetLabelColorHex = null; c.CpuRamLabelColorHex = null; c.GpuLabelColorHex = null; c.DiskLabelColorHex = null; c.PsuLabelColorHex = null;
+            c.NetAccentColorHex = null; c.CpuRamAccentColorHex = null; c.GpuAccentColorHex = null; c.DiskAccentColorHex = null; c.PsuAccentColorHex = null;
             
             StartupService.SetStartup(false);
             _config.SaveConfig();
@@ -349,14 +366,18 @@ namespace Kil0bitSystemMonitor
                         "Label"        => _config.Config.LabelColorHex,
                         "Background"   => _config.Config.BackgroundColorHex,
                         "Pod"          => _config.Config.PodColorHex,
+                        "Warning"      => _config.Config.WarningColorHex,
+                        "Critical"     => _config.Config.CriticalColorHex,
                         "NetLabel"     => _config.Config.NetLabelColorHex    ?? _config.Config.LabelColorHex,
                         "CpuRamLabel"  => _config.Config.CpuRamLabelColorHex ?? _config.Config.LabelColorHex,
                         "GpuLabel"     => _config.Config.GpuLabelColorHex    ?? _config.Config.LabelColorHex,
                         "DiskLabel"    => _config.Config.DiskLabelColorHex   ?? _config.Config.LabelColorHex,
+                        "PsuLabel"     => _config.Config.PsuLabelColorHex    ?? _config.Config.LabelColorHex,
                         "NetAccent"    => _config.Config.NetAccentColorHex    ?? _config.Config.AccentColorHex,
                         "CpuRamAccent" => _config.Config.CpuRamAccentColorHex ?? _config.Config.AccentColorHex,
                         "GpuAccent"    => _config.Config.GpuAccentColorHex    ?? _config.Config.AccentColorHex,
                         "DiskAccent"   => _config.Config.DiskAccentColorHex   ?? _config.Config.AccentColorHex,
+                        "PsuAccent"    => _config.Config.PsuAccentColorHex    ?? _config.Config.AccentColorHex,
                         _              => "#FFFFFF"
                     };
                     try { var c = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(currentHex); dialog.Color = System.Drawing.Color.FromArgb(c.R, c.G, c.B); } catch { }
@@ -372,14 +393,18 @@ namespace Kil0bitSystemMonitor
                             case "Label":        _config.Config.LabelColorHex = hex; break;
                             case "Background":   _config.Config.BackgroundColorHex = hex; break;
                             case "Pod":          _config.Config.PodColorHex = hex; break;
+                            case "Warning":      _config.Config.WarningColorHex = hex; break;
+                            case "Critical":     _config.Config.CriticalColorHex = hex; break;
                             case "NetLabel":     _config.Config.NetLabelColorHex = hex; break;
                             case "CpuRamLabel":  _config.Config.CpuRamLabelColorHex = hex; break;
                             case "GpuLabel":     _config.Config.GpuLabelColorHex = hex; break;
                             case "DiskLabel":    _config.Config.DiskLabelColorHex = hex; break;
+                            case "PsuLabel":     _config.Config.PsuLabelColorHex = hex; break;
                             case "NetAccent":    _config.Config.NetAccentColorHex = hex; break;
                             case "CpuRamAccent": _config.Config.CpuRamAccentColorHex = hex; break;
                             case "GpuAccent":    _config.Config.GpuAccentColorHex = hex; break;
                             case "DiskAccent":   _config.Config.DiskAccentColorHex = hex; break;
+                            case "PsuAccent":    _config.Config.PsuAccentColorHex = hex; break;
                         }
                     }
                 }
@@ -396,10 +421,12 @@ namespace Kil0bitSystemMonitor
                     case "CpuRamLabel": _config.Config.CpuRamLabelColorHex = null; break;
                     case "GpuLabel":    _config.Config.GpuLabelColorHex = null; break;
                     case "DiskLabel":   _config.Config.DiskLabelColorHex = null; break;
+                    case "PsuLabel":    _config.Config.PsuLabelColorHex = null; break;
                     case "NetAccent":    _config.Config.NetAccentColorHex = null; break;
                     case "CpuRamAccent": _config.Config.CpuRamAccentColorHex = null; break;
                     case "GpuAccent":    _config.Config.GpuAccentColorHex = null; break;
                     case "DiskAccent":   _config.Config.DiskAccentColorHex = null; break;
+                    case "PsuAccent":    _config.Config.PsuAccentColorHex = null; break;
                 }
             }
         }

@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Kil0bitSystemMonitor.Helpers;
@@ -53,11 +54,17 @@ namespace Kil0bitSystemMonitor
         private Brush? _cachedCpuRamLabelBrush;
         private Brush? _cachedGpuLabelBrush;
         private Brush? _cachedDiskLabelBrush;
+        private Brush? _cachedPsuLabelBrush;
         // Per-section accent/metric brushes (null = use _cachedAccentBrush)
         private Brush? _cachedNetAccentBrush;
         private Brush? _cachedCpuRamAccentBrush;
         private Brush? _cachedGpuAccentBrush;
         private Brush? _cachedDiskAccentBrush;
+        private Brush? _cachedPsuAccentBrush;
+        private Brush? _cachedWarningBrush;
+        private Brush? _cachedCriticalBrush;
+        private Pen? _cachedWarningPodPen;
+        private Pen? _cachedCriticalPodPen;
         private Bitmap? _offscreenBitmap;
         private Graphics? _offscreenGraphics;
 
@@ -169,8 +176,9 @@ namespace Kil0bitSystemMonitor
                 _onConfigPropertyChanged = (s, e) => {
                     _dispatcher.BeginInvoke(() => {
                         if (e.PropertyName == nameof(_config.Config.AccentColorHex) || e.PropertyName == nameof(_config.Config.LabelColorHex) || e.PropertyName == nameof(_config.Config.BackgroundColorHex) || e.PropertyName == nameof(_config.Config.PodColorHex) || e.PropertyName == nameof(_config.Config.FontFamily)
-                            || e.PropertyName == nameof(_config.Config.NetLabelColorHex) || e.PropertyName == nameof(_config.Config.CpuRamLabelColorHex) || e.PropertyName == nameof(_config.Config.GpuLabelColorHex) || e.PropertyName == nameof(_config.Config.DiskLabelColorHex)
-                            || e.PropertyName == nameof(_config.Config.NetAccentColorHex) || e.PropertyName == nameof(_config.Config.CpuRamAccentColorHex) || e.PropertyName == nameof(_config.Config.GpuAccentColorHex) || e.PropertyName == nameof(_config.Config.DiskAccentColorHex))
+                            || e.PropertyName == nameof(_config.Config.WarningColorHex) || e.PropertyName == nameof(_config.Config.CriticalColorHex)
+                            || e.PropertyName == nameof(_config.Config.NetLabelColorHex) || e.PropertyName == nameof(_config.Config.CpuRamLabelColorHex) || e.PropertyName == nameof(_config.Config.GpuLabelColorHex) || e.PropertyName == nameof(_config.Config.DiskLabelColorHex) || e.PropertyName == nameof(_config.Config.PsuLabelColorHex)
+                            || e.PropertyName == nameof(_config.Config.NetAccentColorHex) || e.PropertyName == nameof(_config.Config.CpuRamAccentColorHex) || e.PropertyName == nameof(_config.Config.GpuAccentColorHex) || e.PropertyName == nameof(_config.Config.DiskAccentColorHex) || e.PropertyName == nameof(_config.Config.PsuAccentColorHex))
                         {
                             ClearCaches();
                             UpdateCachedColors();
@@ -439,8 +447,18 @@ namespace Kil0bitSystemMonitor
             }
         }
 
+        private enum SectionKind { Net, CpuRam, Gpu, Psu, Disk }
+
         // Reserve: worst-case string to measure for stable column width. Null = use live Value width.
-        private class MetricItem { public string Label { get; set; } = ""; public string Value { get; set; } = ""; public string? Reserve { get; set; } = null; }
+        private class MetricItem
+        {
+            public string Label { get; set; } = "";
+            public string Value { get; set; } = "";
+            public string? Reserve { get; set; } = null;
+            public MetricSeverity Severity { get; set; } = MetricSeverity.Normal;
+        }
+
+        private readonly record struct MetricColumn(SectionKind Section, MetricItem? Top, MetricItem? Bottom);
 
         private void UpdateLayer()
         {
@@ -495,31 +513,55 @@ namespace Kil0bitSystemMonitor
             Brush netLBrush  = _cachedNetLabelBrush    ?? lBrush;
             Brush cpuLBrush  = _cachedCpuRamLabelBrush ?? lBrush;
             Brush gpuLBrush  = _cachedGpuLabelBrush    ?? lBrush;
+            Brush psuLBrush  = _cachedPsuLabelBrush    ?? lBrush;
             Brush dskLBrush  = _cachedDiskLabelBrush   ?? lBrush;
             Brush netVBrush  = _cachedNetAccentBrush    ?? vBrush;
             Brush cpuVBrush  = _cachedCpuRamAccentBrush ?? vBrush;
             Brush gpuVBrush  = _cachedGpuAccentBrush    ?? vBrush;
-            Brush dskVBrush  = _cachedDiskAccentBrush   ?? vBrush;
+            Brush psuVBrush     = _cachedPsuAccentBrush    ?? vBrush;
+            Brush dskVBrush     = _cachedDiskAccentBrush   ?? vBrush;
+            Brush warningBrush  = _cachedWarningBrush      ?? Brushes.Orange;
+            Brush criticalBrush = _cachedCriticalBrush     ?? Brushes.OrangeRed;
+            Pen warningPodPen   = _cachedWarningPodPen     ?? pPen;
+            Pen criticalPodPen  = _cachedCriticalPodPen    ?? pPen;
 
             float cx = 2 * scale;                          // start drawing from left margin (was 4)
             for (int i = 0; i < columns.Count; i++)
             {
                 var col = columns[i];
+                MetricSeverity colSeverity = (MetricSeverity)Math.Max(
+                    (int)(col.Top?.Severity ?? MetricSeverity.Normal),
+                    (int)(col.Bottom?.Severity ?? MetricSeverity.Normal));
+
                 if (pods)
                 {
+                    Pen borderPen = colSeverity switch
+                    {
+                        MetricSeverity.Critical => criticalPodPen,
+                        MetricSeverity.Warning  => warningPodPen,
+                        _                       => pPen
+                    };
                     using (var path = CreateRoundedRectPath((int)cx, (int)(2 * scale), (int)widths[i], (int)(h - 4 * scale), (int)(6 * scale)))
-                    { _offscreenGraphics.FillPath(pBrush, path); _offscreenGraphics.DrawPath(pPen, path); }
+                    { _offscreenGraphics.FillPath(pBrush, path); _offscreenGraphics.DrawPath(borderPen, path); }
                 }
 
-                // Pick the correct label and accent brushes for this column index
-                Brush sectionLBrush = i == 0 ? netLBrush
-                                    : i == 1 ? cpuLBrush
-                                    : i == 2 ? gpuLBrush
-                                    : dskLBrush;
-                Brush sectionVBrush = i == 0 ? netVBrush
-                                    : i == 1 ? cpuVBrush
-                                    : i == 2 ? gpuVBrush
-                                    : dskVBrush;
+                // Выбираем кисти строго по типу секции, а не по порядковому индексу колонки
+                Brush sectionLBrush = col.Section switch
+                {
+                    SectionKind.Net    => netLBrush,
+                    SectionKind.CpuRam => cpuLBrush,
+                    SectionKind.Gpu    => gpuLBrush,
+                    SectionKind.Psu    => psuLBrush,
+                    _                  => dskLBrush
+                };
+                Brush sectionVBrush = col.Section switch
+                {
+                    SectionKind.Net    => netVBrush,
+                    SectionKind.CpuRam => cpuVBrush,
+                    SectionKind.Gpu    => gpuVBrush,
+                    SectionKind.Psu    => psuVBrush,
+                    _                  => dskVBrush
+                };
 
                 float contentX = cx + pad;
                 // Fix: calculate y positions so both text rows are fully contained within h
@@ -530,8 +572,14 @@ namespace Kil0bitSystemMonitor
 
                 Action<MetricItem, float> drawItem = (item, y) => {
                     float lw = GetCachedMeasure(item.Label, font);
+                    Brush valBrush = item.Severity switch
+                    {
+                        MetricSeverity.Critical => criticalBrush,
+                        MetricSeverity.Warning  => warningBrush,
+                        _                       => sectionVBrush
+                    };
                     _offscreenGraphics.DrawString(item.Label, font, sectionLBrush, contentX, y);
-                    _offscreenGraphics.DrawString(item.Value, font, sectionVBrush, contentX + lw + gap, y);
+                    _offscreenGraphics.DrawString(item.Value, font, valBrush, contentX + lw + gap, y);
                 };
 
                 if (col.Top != null && col.Bottom != null)
@@ -557,27 +605,119 @@ namespace Kil0bitSystemMonitor
             return $"{kbps:F0} KB/s";
         }
 
-        private System.Collections.Generic.List<(MetricItem? Top, MetricItem? Bottom)> PrepareMetricsData()
+        private System.Collections.Generic.List<MetricColumn> PrepareMetricsData()
         {
             bool compact = (_config.Config.DisplayStyle ?? "Text") == "Compact";
+            bool colorAlerts = _config.Config.EnableThresholdColors;
             var m = _viewModel.Metrics; var c = _config.Config;
+            var inv = CultureInfo.InvariantCulture;
 
-            MetricItem Pct(string f, string cp, string v)  => new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "100%" };
-            MetricItem Temp(string f, string cp, string v) => new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "100°" };
+            MetricSeverity Sev(MetricSeverity s) => colorAlerts ? s : MetricSeverity.Normal;
+
+            MetricItem Pct(string f, string cp, string v, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "100%", Severity = Sev(sev) };
+            MetricItem Temp(string f, string cp, string v, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "100°", Severity = Sev(sev) };
+            MetricItem Power(string f, string cp, string v, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "999W", Severity = Sev(sev) };
+            MetricItem Clock(string f, string cp, string v) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "9.9G" };
+            MetricItem Vram(string f, string cp, string v, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "99.9G", Severity = Sev(sev) };
+            MetricItem Rpm(string f, string cp, string v, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "9999", Severity = Sev(sev) };
+            MetricItem Volt(string f, string cp, string v, string res, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = res, Severity = Sev(sev) };
             // Reserve "1023 MB/s": widest net format before switching to GB/s (M glyph is wider than K)
-            MetricItem Net(string f, string cp, string v)  => new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "1023 MB/s" };
+            MetricItem Net(string f, string cp, string v, MetricSeverity sev = MetricSeverity.Normal) =>
+                new MetricItem { Label = compact ? cp : f, Value = v, Reserve = "1023 MB/s", Severity = Sev(sev) };
 
-            var list = new System.Collections.Generic.List<(MetricItem?, MetricItem?)>();
+            var list = new System.Collections.Generic.List<MetricColumn>();
+
+            void AddPairedItems(SectionKind section, System.Collections.Generic.List<MetricItem> items)
+            {
+                for (int idx = 0; idx < items.Count; idx += 2)
+                {
+                    MetricItem top = items[idx];
+                    MetricItem? bottom = (idx + 1 < items.Count) ? items[idx + 1] : null;
+                    list.Add(new MetricColumn(section, top, bottom));
+                }
+            }
 
             if (c.ShowNetUp || c.ShowNetDown)
-                list.Add((c.ShowNetUp ? Net("UP ", "U", m.NetUpText) : null, c.ShowNetDown ? Net("DN ", "D", m.NetDownText) : null));
+                list.Add(new MetricColumn(SectionKind.Net,
+                    c.ShowNetUp ? Net("UP ", "U", m.NetUpText, MetricThresholdEvaluator.EvaluateNetSpeedKbps(m.NetUpKbps)) : null,
+                    c.ShowNetDown ? Net("DN ", "D", m.NetDownText, MetricThresholdEvaluator.EvaluateNetSpeedKbps(m.NetDownKbps)) : null));
 
             if (c.ShowCpu || c.ShowRam)
-                list.Add((c.ShowCpu ? Pct("CPU", "C", $"{(int)m.CpuUsage}%") : null, c.ShowRam ? Pct("RAM", "R", $"{(int)m.RamPercent}%") : null));
+                list.Add(new MetricColumn(SectionKind.CpuRam,
+                    c.ShowCpu ? Pct("CPU", "C", $"{(int)m.CpuUsage}%", MetricThresholdEvaluator.EvaluateCpuUsage(m.CpuUsage)) : null,
+                    c.ShowRam ? Pct("RAM", "R", $"{(int)m.RamPercent}%", MetricThresholdEvaluator.EvaluateRamUsage(m.RamPercent)) : null));
 
-            string tempStr = m.GpuTemperature > 0 ? $"{(int)m.GpuTemperature}°" : "N/A";
+            // Расширенная телеметрия CPU (температура, мощность, частота)
+            var cpuExt = new System.Collections.Generic.List<MetricItem>();
+            if (c.ShowCpuTemp)
+                cpuExt.Add(Temp("CTM", "t", m.CpuTemperature.HasValue ? $"{(int)Math.Round(m.CpuTemperature.Value)}°" : "N/A",
+                    MetricThresholdEvaluator.EvaluateCpuTemp(m.CpuTemperature)));
+            if (c.ShowCpuPower)
+                cpuExt.Add(Power("CPW", "w", m.CpuPowerWatts.HasValue ? $"{(int)Math.Round(m.CpuPowerWatts.Value)}W" : "N/A",
+                    MetricThresholdEvaluator.EvaluateCpuPower(m.CpuPowerWatts)));
+            if (c.ShowCpuClock)
+                cpuExt.Add(Clock("CLK", "f", m.CpuClockMhz.HasValue ? $"{(m.CpuClockMhz.Value / 1000f).ToString("F1", inv)}G" : "N/A"));
+            if (cpuExt.Count > 0) AddPairedItems(SectionKind.CpuRam, cpuExt);
+
+            string tempStr = m.GpuTemperature > 0 ? $"{(int)Math.Round(m.GpuTemperature)}°" : "N/A";
             if (c.ShowGpu || c.ShowTemp)
-                list.Add((c.ShowGpu ? Pct("GPU", "G", $"{(int)m.GpuUsage}%") : null, c.ShowTemp ? Temp("TMP", "T", tempStr) : null));
+                list.Add(new MetricColumn(SectionKind.Gpu,
+                    c.ShowGpu ? Pct("GPU", "G", $"{(int)m.GpuUsage}%", MetricThresholdEvaluator.EvaluateGpuUsage(m.GpuUsage)) : null,
+                    c.ShowTemp ? Temp("TMP", "T", tempStr, MetricThresholdEvaluator.EvaluateGpuTemp(m.GpuTemperature)) : null));
+
+            // Расширенная телеметрия GPU (мощность, VRAM, Hot Spot)
+            var gpuExt = new System.Collections.Generic.List<MetricItem>();
+            if (c.ShowGpuPower)
+                gpuExt.Add(Power("GPW", "W", m.GpuPowerWatts.HasValue ? $"{(int)Math.Round(m.GpuPowerWatts.Value)}W" : "N/A",
+                    MetricThresholdEvaluator.EvaluateGpuPower(m.GpuPowerWatts)));
+            if (c.ShowGpuVram)
+                gpuExt.Add(Vram("VRM", "V", m.GpuVramUsedMb.HasValue ? $"{(m.GpuVramUsedMb.Value / 1024f).ToString("F1", inv)}G" : "N/A",
+                    MetricThresholdEvaluator.EvaluateGpuVram(m.GpuVramUsedMb, m.GpuVramTotalMb)));
+            if (c.ShowGpuHotSpot)
+                gpuExt.Add(Temp("HOT", "H", m.GpuHotSpotTemperature.HasValue ? $"{(int)Math.Round(m.GpuHotSpotTemperature.Value)}°" : "N/A",
+                    MetricThresholdEvaluator.EvaluateGpuHotSpot(m.GpuHotSpotTemperature)));
+            if (gpuExt.Count > 0) AddPairedItems(SectionKind.Gpu, gpuExt);
+
+            // Напряжения БП (+12V, +5V, +3.3V) и Vcore с подсветкой выхода за допуски ATX
+            var psuItems = new System.Collections.Generic.List<MetricItem>();
+            if (c.ShowPsu12V)
+            {
+                string v12 = m.Voltage12V.HasValue ? $"{m.Voltage12V.Value.ToString("F2", inv)}V" : "N/A";
+                psuItems.Add(Volt("12V", "12V", v12, "12.60V", PsuVoltageGuard.Evaluate12V(m.Voltage12V)));
+            }
+            if (c.ShowPsu5V)
+            {
+                string v5 = m.Voltage5V.HasValue ? $"{m.Voltage5V.Value.ToString("F2", inv)}V" : "N/A";
+                psuItems.Add(Volt("5V ", "5V", v5, "5.25V", PsuVoltageGuard.Evaluate5V(m.Voltage5V)));
+            }
+            if (c.ShowPsu33V)
+            {
+                string v33 = m.Voltage33V.HasValue ? $"{m.Voltage33V.Value.ToString("F2", inv)}V" : "N/A";
+                psuItems.Add(Volt("3.3V", "3.3V", v33, "3.47V", PsuVoltageGuard.Evaluate33V(m.Voltage33V)));
+            }
+            if (c.ShowCpuVcore)
+            {
+                string vcr = m.CpuVcore.HasValue ? $"{m.CpuVcore.Value.ToString("F2", inv)}V" : "N/A";
+                psuItems.Add(Volt("VCR", "V", vcr, "1.50V"));
+            }
+            if (psuItems.Count > 0) AddPairedItems(SectionKind.Psu, psuItems);
+
+            // Вентиляторы материнской платы (RPM)
+            if (c.ShowFans)
+            {
+                string f1 = m.Fan1Rpm.HasValue ? $"{(int)Math.Round(m.Fan1Rpm.Value)}" : "N/A";
+                string f2 = m.Fan2Rpm.HasValue ? $"{(int)Math.Round(m.Fan2Rpm.Value)}" : "N/A";
+                list.Add(new MetricColumn(SectionKind.Psu,
+                    Rpm("FN1", "F1", f1, MetricThresholdEvaluator.EvaluateFanRpm(m.Fan1Rpm)),
+                    m.Fan2Rpm.HasValue ? Rpm("FN2", "F2", f2, MetricThresholdEvaluator.EvaluateFanRpm(m.Fan2Rpm)) : null));
+            }
 
             if (c.ShowDisk || c.ShowDiskSpeed)
             {
@@ -593,9 +733,9 @@ namespace Kil0bitSystemMonitor
 
                         string cdkLabel = letter.ToUpper() + "DK";
 
-                        list.Add((
-                            c.ShowDisk ? Pct(cdkLabel, letter, $"{(int)d.SpacePercent}%") : null,
-                            c.ShowDiskSpeed ? Pct("SPD", "S", $"{(int)d.ActivityPercent}%") : null
+                        list.Add(new MetricColumn(SectionKind.Disk,
+                            c.ShowDisk ? Pct(cdkLabel, letter, $"{(int)d.SpacePercent}%", MetricThresholdEvaluator.EvaluateDiskSpace(d.SpacePercent)) : null,
+                            c.ShowDiskSpeed ? Pct("SPD", "S", $"{(int)d.ActivityPercent}%", MetricThresholdEvaluator.EvaluateDiskActivity(d.ActivityPercent)) : null
                         ));
                     }
                 }
@@ -623,24 +763,33 @@ namespace Kil0bitSystemMonitor
         private void UpdateCachedColors()
         {
             _cachedBgBrush?.Dispose(); _cachedAccentBrush?.Dispose(); _cachedLabelBrush?.Dispose(); _cachedPodBrush?.Dispose(); _cachedHoverPen?.Dispose(); _cachedHoverBrush?.Dispose();
-            _cachedNetLabelBrush?.Dispose(); _cachedCpuRamLabelBrush?.Dispose(); _cachedGpuLabelBrush?.Dispose(); _cachedDiskLabelBrush?.Dispose();
-            _cachedNetAccentBrush?.Dispose(); _cachedCpuRamAccentBrush?.Dispose(); _cachedGpuAccentBrush?.Dispose(); _cachedDiskAccentBrush?.Dispose();
+            _cachedWarningBrush?.Dispose(); _cachedCriticalBrush?.Dispose(); _cachedWarningPodPen?.Dispose(); _cachedCriticalPodPen?.Dispose();
+            _cachedNetLabelBrush?.Dispose(); _cachedCpuRamLabelBrush?.Dispose(); _cachedGpuLabelBrush?.Dispose(); _cachedDiskLabelBrush?.Dispose(); _cachedPsuLabelBrush?.Dispose();
+            _cachedNetAccentBrush?.Dispose(); _cachedCpuRamAccentBrush?.Dispose(); _cachedGpuAccentBrush?.Dispose(); _cachedDiskAccentBrush?.Dispose(); _cachedPsuAccentBrush?.Dispose();
             _cachedBgBrush = new SolidBrush(HexToColor(_config.Config.BackgroundColorHex ?? "#B4141414"));
             _cachedAccentBrush = new SolidBrush(HexToColor(_config.Config.AccentColorHex ?? "#FFFFFF"));
             _cachedLabelBrush = new SolidBrush(HexToColor(_config.Config.LabelColorHex ?? "#00CCFF"));
             _cachedPodBrush = new SolidBrush(HexToColor(_config.Config.PodColorHex ?? "#0FFFFFFF"));
             _cachedHoverPen = new Pen(Color.FromArgb(20, 255, 255, 255));
             _cachedHoverBrush = new SolidBrush(Color.FromArgb(25, 255, 255, 255));
+            Color warnColor = HexToColor(_config.Config.WarningColorHex ?? "#FFFFB300");
+            Color critColor = HexToColor(_config.Config.CriticalColorHex ?? "#FFFF5252");
+            _cachedWarningBrush = new SolidBrush(warnColor);
+            _cachedCriticalBrush = new SolidBrush(critColor);
+            _cachedWarningPodPen = new Pen(Color.FromArgb(120, warnColor.R, warnColor.G, warnColor.B), 1);
+            _cachedCriticalPodPen = new Pen(Color.FromArgb(180, critColor.R, critColor.G, critColor.B), 1);
             // Per-section label brushes: only create if a custom color is set
             _cachedNetLabelBrush    = string.IsNullOrEmpty(_config.Config.NetLabelColorHex)    ? null : new SolidBrush(HexToColor(_config.Config.NetLabelColorHex));
             _cachedCpuRamLabelBrush = string.IsNullOrEmpty(_config.Config.CpuRamLabelColorHex) ? null : new SolidBrush(HexToColor(_config.Config.CpuRamLabelColorHex));
             _cachedGpuLabelBrush    = string.IsNullOrEmpty(_config.Config.GpuLabelColorHex)    ? null : new SolidBrush(HexToColor(_config.Config.GpuLabelColorHex));
             _cachedDiskLabelBrush   = string.IsNullOrEmpty(_config.Config.DiskLabelColorHex)   ? null : new SolidBrush(HexToColor(_config.Config.DiskLabelColorHex));
+            _cachedPsuLabelBrush    = string.IsNullOrEmpty(_config.Config.PsuLabelColorHex)    ? null : new SolidBrush(HexToColor(_config.Config.PsuLabelColorHex));
             // Per-section accent brushes: only create if a custom color is set
             _cachedNetAccentBrush    = string.IsNullOrEmpty(_config.Config.NetAccentColorHex)    ? null : new SolidBrush(HexToColor(_config.Config.NetAccentColorHex));
             _cachedCpuRamAccentBrush = string.IsNullOrEmpty(_config.Config.CpuRamAccentColorHex) ? null : new SolidBrush(HexToColor(_config.Config.CpuRamAccentColorHex));
             _cachedGpuAccentBrush    = string.IsNullOrEmpty(_config.Config.GpuAccentColorHex)    ? null : new SolidBrush(HexToColor(_config.Config.GpuAccentColorHex));
             _cachedDiskAccentBrush   = string.IsNullOrEmpty(_config.Config.DiskAccentColorHex)   ? null : new SolidBrush(HexToColor(_config.Config.DiskAccentColorHex));
+            _cachedPsuAccentBrush    = string.IsNullOrEmpty(_config.Config.PsuAccentColorHex)    ? null : new SolidBrush(HexToColor(_config.Config.PsuAccentColorHex));
         }
 
         private float GetCachedMeasure(string t, Font f) { if (_offscreenGraphics == null) return 0; string k = $"{t}_{f.Name}_{f.Size}_{f.Style}"; if (!_measureCache.TryGetValue(k, out var w)) { w = _offscreenGraphics.MeasureString(t, f, PointF.Empty, StringFormat.GenericTypographic).Width; _measureCache[k] = w; } return w; }
@@ -667,7 +816,7 @@ namespace Kil0bitSystemMonitor
 
         public void Dispose()
         {
-            try { _telemetry.MetricsUpdated -= _onMetricsUpdated; _config.Config.PropertyChanged -= _onConfigPropertyChanged; _zOrderTimer?.Dispose(); _fadeTimer?.Stop(); UnregisterAppBar(); ClearCaches(); _offscreenGraphics?.Dispose(); _offscreenBitmap?.Dispose(); _cachedBgBrush?.Dispose(); _cachedAccentBrush?.Dispose(); _cachedLabelBrush?.Dispose(); _cachedPodBrush?.Dispose(); _cachedHoverPen?.Dispose(); _cachedHoverBrush?.Dispose(); _cachedNetLabelBrush?.Dispose(); _cachedCpuRamLabelBrush?.Dispose(); _cachedGpuLabelBrush?.Dispose(); _cachedDiskLabelBrush?.Dispose(); _cachedNetAccentBrush?.Dispose(); _cachedCpuRamAccentBrush?.Dispose(); _cachedGpuAccentBrush?.Dispose(); _cachedDiskAccentBrush?.Dispose(); if (_hWnd != IntPtr.Zero) DestroyWindow(_hWnd); if (_hIcon != IntPtr.Zero) DestroyIcon(_hIcon); } catch { }
+            try { _telemetry.MetricsUpdated -= _onMetricsUpdated; _config.Config.PropertyChanged -= _onConfigPropertyChanged; _zOrderTimer?.Dispose(); _fadeTimer?.Stop(); UnregisterAppBar(); ClearCaches(); _offscreenGraphics?.Dispose(); _offscreenBitmap?.Dispose(); _cachedBgBrush?.Dispose(); _cachedAccentBrush?.Dispose(); _cachedLabelBrush?.Dispose(); _cachedPodBrush?.Dispose(); _cachedHoverPen?.Dispose(); _cachedHoverBrush?.Dispose(); _cachedWarningBrush?.Dispose(); _cachedCriticalBrush?.Dispose(); _cachedWarningPodPen?.Dispose(); _cachedCriticalPodPen?.Dispose(); _cachedNetLabelBrush?.Dispose(); _cachedCpuRamLabelBrush?.Dispose(); _cachedGpuLabelBrush?.Dispose(); _cachedDiskLabelBrush?.Dispose(); _cachedPsuLabelBrush?.Dispose(); _cachedNetAccentBrush?.Dispose(); _cachedCpuRamAccentBrush?.Dispose(); _cachedGpuAccentBrush?.Dispose(); _cachedDiskAccentBrush?.Dispose(); _cachedPsuAccentBrush?.Dispose(); if (_hWnd != IntPtr.Zero) DestroyWindow(_hWnd); if (_hIcon != IntPtr.Zero) DestroyIcon(_hIcon); } catch { }
         }
 
         private IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
