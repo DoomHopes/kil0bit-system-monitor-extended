@@ -127,9 +127,6 @@ namespace Kil0bitSystemMonitor.Models
         public static MetricSeverity EvaluateDiskSpace(float percent) => EvaluateHigherIsWorse(percent, 85f, 95f);
         public static MetricSeverity EvaluateDiskActivity(float percent) => EvaluateHigherIsWorse(percent, 80f, 95f);
 
-        // Сеть (в KB/s): Warning >= 25 MB/s, Critical >= 80 MB/s
-        public static MetricSeverity EvaluateNetSpeedKbps(float kbps) => EvaluateHigherIsWorse(kbps, 25f * 1024f, 80f * 1024f);
-
         public static MetricSeverity EvaluateFanRpm(float? rpm) => EvaluateHigherIsWorse(rpm, 2000f, 2800f);
     }
 }

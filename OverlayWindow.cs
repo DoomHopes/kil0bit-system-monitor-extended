@@ -646,8 +646,8 @@ namespace Kil0bitSystemMonitor
 
             if (c.ShowNetUp || c.ShowNetDown)
                 list.Add(new MetricColumn(SectionKind.Net,
-                    c.ShowNetUp ? Net("UP ", "U", m.NetUpText, MetricThresholdEvaluator.EvaluateNetSpeedKbps(m.NetUpKbps)) : null,
-                    c.ShowNetDown ? Net("DN ", "D", m.NetDownText, MetricThresholdEvaluator.EvaluateNetSpeedKbps(m.NetDownKbps)) : null));
+                    c.ShowNetUp ? Net("UP ", "U", m.NetUpText) : null,
+                    c.ShowNetDown ? Net("DN ", "D", m.NetDownText) : null));
 
             if (c.ShowCpu || c.ShowRam)
                 list.Add(new MetricColumn(SectionKind.CpuRam,
